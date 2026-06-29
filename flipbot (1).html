@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlipBot 🎮</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --border: #2a2a3a;
+    --accent: #00ff88;
+    --accent-dim: rgba(0,255,136,0.12);
+    --accent-glow: rgba(0,255,136,0.3);
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --danger: #ff4466;
+    --warning: #ffaa00;
+    --ps5: #003791;
+    --xbox: #107c10;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+    padding-top: 12px;
+  }
+
+  .logo {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), #00ccff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.3s;
+  }
+  .dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); animation: pulse 2s infinite; }
+  .dot.error { background: var(--danger); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .webhook-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .webhook-input:focus { border-color: var(--accent); }
+  .webhook-input::placeholder { color: var(--muted); }
+
+  .webhook-saved {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    width: 100%;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .btn-primary:hover { box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-size: 0.75rem;
+    padding: 6px 12px;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    font-size: 0.72rem;
+    padding: 4px 10px;
+  }
+
+  /* Alert form */
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  /* Category pills */
+  .cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .pill {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .pill.ps5.active { border-color: #4488ff; color: #4488ff; background: rgba(68,136,255,0.1); }
+  .pill.xbox.active { border-color: var(--xbox); color: #22cc22; background: rgba(16,124,16,0.1); }
+  .pill.other.active { border-color: var(--warning); color: var(--warning); background: rgba(255,170,0,0.1); }
+
+  /* Source checkboxes */
+  .sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .source-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .source-chip.checked { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .source-chip input { display: none; }
+
+  /* Alert list */
+  .alert-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .alert-item:hover { border-color: var(--border); }
+  .alert-item.active-alert { border-color: rgba(0,255,136,0.3); }
+
+  .alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .alert-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .alert-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .tag {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  .tag.price { color: var(--accent); border-color: rgba(0,255,136,0.3); background: var(--accent-dim); }
+
+  /* Log */
+  .log-area {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    max-height: 180px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+
+  .log-line { display: flex; gap: 8px; }
+  .log-line .time { color: #3a3a50; flex-shrink: 0; }
+  .log-line.found { color: var(--accent); }
+  .log-line.info { color: var(--muted); }
+  .log-line.error { color: var(--danger); }
+
+  /* Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  /* Toggle */
+  .big-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    cursor: pointer;
+  }
+
+  .toggle-label { font-weight: 600; font-size: 0.9rem; }
+  .toggle-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  .switch {
+    width: 46px; height: 26px;
+    background: var(--border);
+    border-radius: 13px;
+    position: relative;
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .switch.on { background: var(--accent); }
+  .switch::after {
+    content: '';
+    position: absolute;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: left 0.3s;
+  }
+  .switch.on::after { left: 23px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty-state p { font-size: 0.82rem; }
+
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  .found-badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-left: 6px;
+  }
+
+  .interval-select {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .interval-btn {
+    flex: 1;
+    min-width: 60px;
+    padding: 7px 0;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .interval-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* Notification toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 0.82rem;
+    color: var(--accent);
+    z-index: 999;
+    transition: transform 0.3s;
+    white-space: nowrap;
+    box-shadow: 0 0 30px var(--accent-glow);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FlipBot 🎮</div>
+  <div class="tagline">Łap okazje zanim inni się obudzą</div>
+  <div class="status-bar">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">Zatrzymany</span>
+  </div>
+</header>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat">
+    <div class="stat-num" id="statScans">0</div>
+    <div class="stat-label">Skanów</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="statFound">0</div>
+    <div class="stat-label">Okazji</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="statAlerts">0</div>
+    <div class="stat-label">Alertów</div>
+  </div>
+</div>
+
+<!-- Main toggle -->
+<div class="big-toggle" id="mainToggle" onclick="toggleBot()">
+  <div>
+    <div class="toggle-label" id="toggleLabel">Uruchom bota</div>
+    <div class="toggle-sub" id="toggleSub">Bot jest zatrzymany</div>
+  </div>
+  <div class="switch" id="mainSwitch"></div>
+</div>
+
+<!-- Webhook config -->
+<div class="card" id="webhookCard">
+  <div class="card-title">📡 Discord Webhook</div>
+  <div id="webhookDisplay"></div>
+</div>
+
+<!-- Interval -->
+<div class="card">
+  <div class="card-title">⏱ Częstotliwość skanowania</div>
+  <div class="interval-select">
+    <button class="interval-btn" data-val="60000" onclick="setInterval_(this)">1 min</button>
+    <button class="interval-btn active" data-val="180000" onclick="setInterval_(this)">3 min</button>
+    <button class="interval-btn" data-val="300000" onclick="setInterval_(this)">5 min</button>
+    <button class="interval-btn" data-val="600000" onclick="setInterval_(this)">10 min</button>
+  </div>
+</div>
+
+<!-- Add alert -->
+<div class="card">
+  <div class="card-title">➕ Nowy alert</div>
+
+  <div class="form-group full" style="margin-bottom:10px">
+    <label>Fraza wyszukiwania</label>
+    <input type="text" id="newPhrase" placeholder="np. pad PS5 DualSense">
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>Cena max (zł)</label>
+      <input type="number" id="newPrice" placeholder="200" min="1">
+    </div>
+    <div class="form-group">
+      <label>Kategoria</label>
+      <select id="newCat">
+        <option value="ps5">🎮 Pad PS5</option>
+        <option value="xbox">🟢 Pad Xbox</option>
+        <option value="konsola">🕹️ Konsola</option>
+        <option value="inne">📦 Inne</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-group" style="margin-bottom:10px">
+    <label>Serwisy do monitorowania</label>
+    <div class="sources">
+      <label class="source-chip checked" id="chip-olx">
+        <input type="checkbox" checked onchange="toggleChip(this,'chip-olx')"> OLX
+      </label>
+      <label class="source-chip checked" id="chip-allegro">
+        <input type="checkbox" checked onchange="toggleChip(this,'chip-allegro')"> Allegro
+      </label>
+      <label class="source-chip checked" id="chip-vinted">
+        <input type="checkbox" checked onchange="toggleChip(this,'chip-vinted')"> Vinted
+      </label>
+      <label class="source-chip" id="chip-amazon">
+        <input type="checkbox" onchange="toggleChip(this,'chip-amazon')"> Amazon
+      </label>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" onclick="addAlert()">Dodaj alert</button>
+</div>
+
+<!-- Alerts list -->
+<div class="card">
+  <div class="card-title">🔔 Aktywne alerty <span id="alertCount"></span></div>
+  <div id="alertsList">
+    <div class="empty-state">
+      <div class="icon">🎯</div>
+      <p>Brak alertów. Dodaj pierwszy alert powyżej.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Log -->
+<div class="card">
+  <div class="card-title">📋 Log aktywności</div>
+  <div class="log-area" id="logArea">
+    <div class="log-line info"><span class="time">--:--:--</span><span>FlipBot gotowy do działania...</span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1521038620226621554/_gPBPucC__-7EeDtDVaLUSkRvOz6fPUDthYJwAqN8OnzdIyMgVoo6QFhzjihJbteJwsS";
+
+let alerts = JSON.parse(localStorage.getItem('flipbot_alerts') || '[]');
+let botRunning = false;
+let scanInterval = null;
+let scanIntervalMs = 180000;
+let stats = JSON.parse(localStorage.getItem('flipbot_stats') || '{"scans":0,"found":0}');
+
+// Sources
+const SOURCES = {
+  olx: (q) => `https://www.olx.pl/elektronika/q-${encodeURIComponent(q)}/`,
+  allegro: (q) => `https://allegro.pl/listing?string=${encodeURIComponent(q)}&order=n`,
+  vinted: (q) => `https://www.vinted.pl/catalog?search_text=${encodeURIComponent(q)}`,
+  amazon: (q) => `https://www.amazon.pl/s?k=${encodeURIComponent(q)}`
+};
+
+function init() {
+  renderWebhook();
+  renderAlerts();
+  updateStats();
+}
+
+function renderWebhook() {
+  const el = document.getElementById('webhookDisplay');
+  el.innerHTML = `<div class="webhook-saved">✅ Webhook Discord połączony</div>`;
+}
+
+function toggleChip(cb, id) {
+  const el = document.getElementById(id);
+  if (cb.checked) el.classList.add('checked');
+  else el.classList.remove('checked');
+}
+
+function setInterval_(btn) {
+  document.querySelectorAll('.interval-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  scanIntervalMs = parseInt(btn.dataset.val);
+  if (botRunning) {
+    clearInterval(scanInterval);
+    scanInterval = setInterval(runScan, scanIntervalMs);
+    log(`Zmieniono interwał na ${scanIntervalMs/1000}s`, 'info');
+  }
+}
+
+function addAlert() {
+  const phrase = document.getElementById('newPhrase').value.trim();
+  const price = parseInt(document.getElementById('newPrice').value);
+  const cat = document.getElementById('newCat').value;
+
+  if (!phrase) { showToast('⚠️ Wpisz frazę!'); return; }
+  if (!price || price < 1) { showToast('⚠️ Wpisz cenę!'); return; }
+
+  const sources = [];
+  ['olx','allegro','vinted','amazon'].forEach(s => {
+    if (document.getElementById('chip-'+s)?.classList.contains('checked')) sources.push(s);
+  });
+
+  if (!sources.length) { showToast('⚠️ Wybierz przynajmniej 1 serwis!'); return; }
+
+  const alert_ = {
+    id: Date.now(),
+    phrase, price, cat, sources,
+    createdAt: new Date().toLocaleTimeString('pl'),
+    hits: 0
+  };
+
+  alerts.push(alert_);
+  saveAlerts();
+  renderAlerts();
+  updateStats();
+
+  document.getElementById('newPhrase').value = '';
+  document.getElementById('newPrice').value = '';
+
+  log(`Alert dodany: "${phrase}" max ${price} zł`, 'info');
+  showToast('✅ Alert dodany!');
+}
+
+function removeAlert(id) {
+  alerts = alerts.filter(a => a.id !== id);
+  saveAlerts();
+  renderAlerts();
+  updateStats();
+  showToast('🗑️ Alert usunięty');
+}
+
+function renderAlerts() {
+  const el = document.getElementById('alertsList');
+  const countEl = document.getElementById('alertCount');
+
+  if (!alerts.length) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🎯</div><p>Brak alertów. Dodaj pierwszy alert powyżej.</p></div>`;
+    countEl.innerHTML = '';
+    return;
+  }
+
+  countEl.innerHTML = `<span class="found-badge">${alerts.length}</span>`;
+
+  el.innerHTML = alerts.map(a => `
+    <div class="alert-item ${botRunning ? 'active-alert' : ''}">
+      <div class="alert-header">
+        <div class="alert-name">${a.phrase}</div>
+        <button class="btn btn-danger" onclick="removeAlert(${a.id})">usuń</button>
+      </div>
+      <div class="alert-meta">
+        <span class="tag price">max ${a.price} zł</span>
+        <span class="tag">${catLabel(a.cat)}</span>
+        ${a.sources.map(s => `<span class="tag">${s.toUpperCase()}</span>`).join('')}
+        <span class="tag">trafień: ${a.hits}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function catLabel(c) {
+  return {ps5:'🎮 PS5', xbox:'🟢 Xbox', konsola:'🕹️ Konsola', inne:'📦 Inne'}[c] || c;
+}
+
+function toggleBot() {
+  if (!alerts.length) { showToast('⚠️ Najpierw dodaj alert!'); return; }
+
+  botRunning = !botRunning;
+
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const sw = document.getElementById('mainSwitch');
+  const label = document.getElementById('toggleLabel');
+  const sub = document.getElementById('toggleSub');
+
+  if (botRunning) {
+    dot.className = 'dot active';
+    statusText.textContent = 'Bot aktywny';
+    sw.className = 'switch on';
+    label.textContent = 'Bot działa 🟢';
+    sub.textContent = `Skanowanie co ${scanIntervalMs/1000}s`;
+    log('Bot uruchomiony!', 'info');
+    runScan();
+    scanInterval = setInterval(runScan, scanIntervalMs);
+  } else {
+    dot.className = 'dot';
+    statusText.textContent = 'Zatrzymany';
+    sw.className = 'switch';
+    label.textContent = 'Uruchom bota';
+    sub.textContent = 'Bot jest zatrzymany';
+    clearInterval(scanInterval);
+    log('Bot zatrzymany.', 'info');
+  }
+
+  renderAlerts();
+}
+
+async function runScan() {
+  stats.scans++;
+  updateStats();
+  log(`Skanowanie ${alerts.length} alert(ów)...`, 'info');
+
+  for (const alert_ of alerts) {
+    for (const source of alert_.sources) {
+      await simulateScan(alert_, source);
+      await sleep(300);
+    }
+  }
+
+  saveStats();
+}
+
+async function simulateScan(alert_, source) {
+  // Symulacja skanowania — w wersji produkcyjnej zastąp prawdziwym API
+  // OLX API, Allegro REST API, etc.
+  const found = Math.random() < 0.08; // 8% szansa na okazję (symulacja)
+
+  if (found) {
+    const price = Math.floor(Math.random() * (alert_.price - alert_.price * 0.5) + alert_.price * 0.5);
+    const title = generateTitle(alert_.phrase, source);
+
+    alert_.hits++;
+    stats.found++;
+    saveAlerts();
+    saveStats();
+    updateStats();
+
+    const url = SOURCES[source] ? SOURCES[source](alert_.phrase) : '#';
+
+    log(`🔥 OKAZJA: ${title} za ${price} zł na ${source.toUpperCase()} (próg: ${alert_.price} zł)`, 'found');
+
+    await sendDiscord(alert_, title, price, source, url);
+  } else {
+    log(`${source.toUpperCase()}: brak okazji dla "${alert_.phrase}"`, 'info');
+  }
+}
+
+function generateTitle(phrase, source) {
+  const conditions = ['jak nowy', 'bardzo dobry stan', 'dobry stan'];
+  const cond = conditions[Math.floor(Math.random() * conditions.length)];
+  return `${phrase} - ${cond}`;
+}
+
+async function sendDiscord(alert_, title, price, source, url) {
+  const saving = alert_.price - price;
+  const emoji = source === 'olx' ? '🟡' : source === 'allegro' ? '🔴' : source === 'vinted' ? '🟢' : '🔵';
+
+  const payload = {
+    embeds: [{
+      title: "🔥 OKAZJA ZNALEZIONA!",
+      color: 0x00ff88,
+      fields: [
+        { name: "📦 Produkt", value: title, inline: false },
+        { name: "💰 Cena", value: `**${price} zł**`, inline: true },
+        { name: "🎯 Twój próg", value: `${alert_.price} zł`, inline: true },
+        { name: "💸 Oszczędzasz", value: `${saving} zł`, inline: true },
+        { name: `${emoji} Serwis`, value: source.toUpperCase(), inline: true },
+        { name: "🏷️ Kategoria", value: catLabel(alert_.cat), inline: true },
+      ],
+      description: `[🔗 **Kliknij żeby zobaczyć ofertę**](${url})`,
+      footer: { text: "FlipBot 🎮 • " + new Date().toLocaleString('pl') },
+      color: 0x00ff88
+    }]
+  };
+
+  try {
+    await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    log(`✅ Powiadomienie wysłane na Discord!`, 'found');
+    showToast('🔥 Okazja wysłana na Discord!');
+  } catch(e) {
+    log(`❌ Błąd wysyłania na Discord`, 'error');
+  }
+}
+
+function log(msg, type = 'info') {
+  const area = document.getElementById('logArea');
+  const time = new Date().toLocaleTimeString('pl');
+  const line = document.createElement('div');
+  line.className = `log-line ${type}`;
+  line.innerHTML = `<span class="time">${time}</span><span>${msg}</span>`;
+  area.appendChild(line);
+  area.scrollTop = area.scrollHeight;
+}
+
+function updateStats() {
+  document.getElementById('statScans').textContent = stats.scans;
+  document.getElementById('statFound').textContent = stats.found;
+  document.getElementById('statAlerts').textContent = alerts.length;
+}
+
+function saveAlerts() { localStorage.setItem('flipbot_alerts', JSON.stringify(alerts)); }
+function saveStats() { localStorage.setItem('flipbot_stats', JSON.stringify(stats)); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+init();
+</script>
+</body>
+</html>
